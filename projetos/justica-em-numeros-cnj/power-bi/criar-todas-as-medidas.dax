@@ -1,0 +1,72 @@
+// Cole TUDO isto na "Exibição de consulta DAX" (ícone de tabela com "DAX" na barra lateral esquerda do Power BI Desktop).
+// Depois clique em "Atualizar modelo com alterações" (aparece acima do editor) para criar as 22 medidas de uma vez na tabela _Medidas.
+// Só então clique em Executar, se quiser ver a tabela de conferência de 2025 no fim.
+
+DEFINE
+    // ===== 1º GRAU =====
+    MEASURE '_Medidas'[Casos Novos 1G] =
+        CALCULATE ( SUM ( FatoFluxo[cn1_casos_novos_1g] ), FatoFluxo[tipo_registro] = "TOTAL_JUSTICA" )
+    MEASURE '_Medidas'[Casos Pendentes 1G] =
+        CALCULATE ( SUM ( FatoFluxo[cp1_casos_pendentes_1g] ), FatoFluxo[tipo_registro] = "TOTAL_JUSTICA" )
+    MEASURE '_Medidas'[Processos Baixados 1G] =
+        CALCULATE ( SUM ( FatoFluxo[tbaix1_processos_baixados_1g] ), FatoFluxo[tipo_registro] = "TOTAL_JUSTICA" )
+    MEASURE '_Medidas'[IAD 1G] =
+        DIVIDE ( [Processos Baixados 1G], [Casos Novos 1G] )
+    MEASURE '_Medidas'[Taxa de Congestionamento 1G] =
+        DIVIDE ( [Casos Pendentes 1G], [Casos Pendentes 1G] + [Processos Baixados 1G] )
+
+    // ===== 2º GRAU =====
+    MEASURE '_Medidas'[Casos Novos 2G] =
+        CALCULATE ( SUM ( FatoFluxo[cn2_casos_novos_2g] ), FatoFluxo[tipo_registro] = "TOTAL_JUSTICA" )
+    MEASURE '_Medidas'[Casos Pendentes 2G] =
+        CALCULATE ( SUM ( FatoFluxo[cp2_casos_pendentes_2g] ), FatoFluxo[tipo_registro] = "TOTAL_JUSTICA" )
+    MEASURE '_Medidas'[Processos Baixados 2G] =
+        CALCULATE ( SUM ( FatoFluxo[tbaix2_processos_baixados_2g] ), FatoFluxo[tipo_registro] = "TOTAL_JUSTICA" )
+    MEASURE '_Medidas'[IAD 2G] =
+        DIVIDE ( [Processos Baixados 2G], [Casos Novos 2G] )
+    MEASURE '_Medidas'[Taxa de Congestionamento 2G] =
+        DIVIDE ( [Casos Pendentes 2G], [Casos Pendentes 2G] + [Processos Baixados 2G] )
+
+    // ===== JUIZADOS ESPECIAIS =====
+    MEASURE '_Medidas'[Casos Novos Juizados] =
+        CALCULATE ( SUM ( FatoFluxo[cnje_casos_novos_juizados] ), FatoFluxo[tipo_registro] = "TOTAL_JUSTICA" )
+    MEASURE '_Medidas'[Casos Pendentes Juizados] =
+        CALCULATE ( SUM ( FatoFluxo[cpje_casos_pendentes_juizados] ), FatoFluxo[tipo_registro] = "TOTAL_JUSTICA" )
+    MEASURE '_Medidas'[Processos Baixados Juizados] =
+        CALCULATE ( SUM ( FatoFluxo[tbaixje_processos_baixados_juizados] ), FatoFluxo[tipo_registro] = "TOTAL_JUSTICA" )
+    MEASURE '_Medidas'[IAD Juizados] =
+        DIVIDE ( [Processos Baixados Juizados], [Casos Novos Juizados] )
+    MEASURE '_Medidas'[Taxa de Congestionamento Juizados] =
+        DIVIDE ( [Casos Pendentes Juizados], [Casos Pendentes Juizados] + [Processos Baixados Juizados] )
+
+    // ===== COMPARAÇÃO ENTRE TRIBUNAIS (1º grau) =====
+    MEASURE '_Medidas'[Casos Novos 1G - Tribunal] =
+        CALCULATE ( SUM ( FatoFluxo[cn1_casos_novos_1g] ), FatoFluxo[tipo_registro] = "TRIBUNAL" )
+    MEASURE '_Medidas'[Casos Pendentes 1G - Tribunal] =
+        CALCULATE ( SUM ( FatoFluxo[cp1_casos_pendentes_1g] ), FatoFluxo[tipo_registro] = "TRIBUNAL" )
+    MEASURE '_Medidas'[Processos Baixados 1G - Tribunal] =
+        CALCULATE ( SUM ( FatoFluxo[tbaix1_processos_baixados_1g] ), FatoFluxo[tipo_registro] = "TRIBUNAL" )
+    MEASURE '_Medidas'[IAD 1G - Tribunal] =
+        DIVIDE ( [Processos Baixados 1G - Tribunal], [Casos Novos 1G - Tribunal] )
+    MEASURE '_Medidas'[Taxa de Congestionamento 1G - Tribunal] =
+        DIVIDE ( [Casos Pendentes 1G - Tribunal], [Casos Pendentes 1G - Tribunal] + [Processos Baixados 1G - Tribunal] )
+
+    // ===== VARIAÇÃO ANUAL (as duas medidas extras do roteiro) =====
+    MEASURE '_Medidas'[Casos Novos 1G Ano Anterior] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        RETURN CALCULATE ( [Casos Novos 1G], FatoFluxo[ano] = AnoAtual - 1 )
+    MEASURE '_Medidas'[Variação Casos Novos 1G %] =
+        DIVIDE ( [Casos Novos 1G] - [Casos Novos 1G Ano Anterior], [Casos Novos 1G Ano Anterior] )
+
+// Conferência: deve mostrar 21.828.000 | 58.169.568 | 25.609.038 | 1,173 | 0,694
+EVALUATE
+    CALCULATETABLE (
+        ROW (
+            "Casos Novos 1G", [Casos Novos 1G],
+            "Casos Pendentes 1G", [Casos Pendentes 1G],
+            "Processos Baixados 1G", [Processos Baixados 1G],
+            "IAD 1G", [IAD 1G],
+            "Taxa de Congestionamento 1G", [Taxa de Congestionamento 1G]
+        ),
+        FatoFluxo[ano] = 2025
+    )

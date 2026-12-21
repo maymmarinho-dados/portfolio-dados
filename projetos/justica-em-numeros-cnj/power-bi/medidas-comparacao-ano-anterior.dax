@@ -1,0 +1,76 @@
+// Mesmo procedimento da outra vez:
+// 1. Abra a "Exibição de consulta DAX" (ícone com "DAX" na barra lateral esquerda) e clique em "+" para abrir uma aba nova.
+// 2. Cole TUDO isto.
+// 3. Clique em "Atualizar modelo com alterações" para criar as 11 medidas em _Medidas.
+// 4. Clique em Executar para ver a conferência de 2025 no fim.
+//
+// As medidas "Rótulo ..." são textos prontos para o cartão, como "▼ 0,4% vs 2024".
+// Para 2020 elas ficam em branco de propósito: 2019 tem menos ramos na base, então a comparação seria distorcida.
+
+DEFINE
+    // ===== Valores do ano anterior =====
+    MEASURE '_Medidas'[Casos Pendentes 1G Ano Anterior] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        RETURN CALCULATE ( [Casos Pendentes 1G], FatoFluxo[ano] = AnoAtual - 1 )
+    MEASURE '_Medidas'[Processos Baixados 1G Ano Anterior] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        RETURN CALCULATE ( [Processos Baixados 1G], FatoFluxo[ano] = AnoAtual - 1 )
+    MEASURE '_Medidas'[IAD 1G Ano Anterior] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        RETURN CALCULATE ( [IAD 1G], FatoFluxo[ano] = AnoAtual - 1 )
+    MEASURE '_Medidas'[Taxa de Congestionamento 1G Ano Anterior] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        RETURN CALCULATE ( [Taxa de Congestionamento 1G], FatoFluxo[ano] = AnoAtual - 1 )
+
+    // ===== Variações =====
+    MEASURE '_Medidas'[Variação Casos Pendentes 1G %] =
+        DIVIDE ( [Casos Pendentes 1G] - [Casos Pendentes 1G Ano Anterior], [Casos Pendentes 1G Ano Anterior] )
+    MEASURE '_Medidas'[Variação Processos Baixados 1G %] =
+        DIVIDE ( [Processos Baixados 1G] - [Processos Baixados 1G Ano Anterior], [Processos Baixados 1G Ano Anterior] )
+
+    // ===== Textos para os cartões =====
+    MEASURE '_Medidas'[Rótulo Casos Novos 1G] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        VAR v = [Variação Casos Novos 1G %]
+        RETURN
+            IF ( AnoAtual <= 2020 || ISBLANK ( v ), BLANK (),
+                IF ( v >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( v ), "0.0%" ) & " vs " & ( AnoAtual - 1 ) )
+    MEASURE '_Medidas'[Rótulo Casos Pendentes 1G] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        VAR v = [Variação Casos Pendentes 1G %]
+        RETURN
+            IF ( AnoAtual <= 2020 || ISBLANK ( v ), BLANK (),
+                IF ( v >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( v ), "0.0%" ) & " vs " & ( AnoAtual - 1 ) )
+    MEASURE '_Medidas'[Rótulo Processos Baixados 1G] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        VAR v = [Variação Processos Baixados 1G %]
+        RETURN
+            IF ( AnoAtual <= 2020 || ISBLANK ( v ), BLANK (),
+                IF ( v >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( v ), "0.0%" ) & " vs " & ( AnoAtual - 1 ) )
+    MEASURE '_Medidas'[Rótulo IAD 1G] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        VAR Anterior = [IAD 1G Ano Anterior]
+        VAR pp = ( [IAD 1G] - Anterior ) * 100
+        RETURN
+            IF ( AnoAtual <= 2020 || ISBLANK ( Anterior ), BLANK (),
+                IF ( pp >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( pp ), "0.0" ) & " p.p. vs " & ( AnoAtual - 1 ) )
+    MEASURE '_Medidas'[Rótulo Taxa de Congestionamento 1G] =
+        VAR AnoAtual = MAX ( FatoFluxo[ano] )
+        VAR Anterior = [Taxa de Congestionamento 1G Ano Anterior]
+        VAR pp = ( [Taxa de Congestionamento 1G] - Anterior ) * 100
+        RETURN
+            IF ( AnoAtual <= 2020 || ISBLANK ( Anterior ), BLANK (),
+                IF ( pp >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( pp ), "0.0" ) & " p.p. vs " & ( AnoAtual - 1 ) )
+
+// Conferência (2025): ▼ 0,4% vs 2024 | ▼ 5,4% vs 2024 | ▼ 4,9% vs 2024 | ▼ 5,6 p.p. vs 2024 | ▼ 0,1 p.p. vs 2024
+EVALUATE
+    CALCULATETABLE (
+        ROW (
+            "Novos", [Rótulo Casos Novos 1G],
+            "Pendentes", [Rótulo Casos Pendentes 1G],
+            "Baixados", [Rótulo Processos Baixados 1G],
+            "IAD", [Rótulo IAD 1G],
+            "Congestionamento", [Rótulo Taxa de Congestionamento 1G]
+        ),
+        FatoFluxo[ano] = 2025
+    )
